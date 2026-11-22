@@ -7,14 +7,12 @@
 <style>
 /* ==================== 设计令牌 ==================== */
 :root{
-  --paper:#f7f4ed;
   --card:#fffefb;
   --ink:#1b2027;
   --ink-2:#454d57;
   --ink-3:#8b929c;
   --cinnabar:#b8443a;
   --cinnabar-lt:#d76b5e;
-  --indigo:#2f4a63;
   --jade:#2e8b6b;
   --gold:#b78a3f;
   --hairline:rgba(27,32,39,.08);
@@ -25,6 +23,8 @@
   --sans:'PingFang SC','HarmonyOS Sans SC','Microsoft YaHei','Hiragino Sans GB',sans-serif;
   --mono:'SF Mono','JetBrains Mono','Roboto Mono',Consolas,monospace;
   --ease:cubic-bezier(.2,.8,.3,1);
+  --vol:0;
+  --vol-rgb:46,139,107;
 }
 
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -33,7 +33,7 @@ body{
   font-family:var(--sans);
   color:var(--ink);
   min-height:100vh;
-  padding:24px 48px 150px;              /* 顶部收紧 */
+  padding:26px 268px 64px 48px;
   -webkit-font-smoothing:antialiased;
   background:
     radial-gradient(1200px 620px at 6% -10%, rgba(184,68,58,.10), transparent 60%),
@@ -52,11 +52,32 @@ body::before{
 
 @keyframes rise{from{opacity:0;transform:translateY(16px);}}
 
-/* ==================== 头部（压缩） ==================== */
+/* ==================== 音量蒙版 ==================== */
+.vol-mask{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(to top,
+    rgba(var(--vol-rgb), .62) 0%,
+    rgba(var(--vol-rgb), .44) 38%,
+    rgba(var(--vol-rgb), .18) 76%,
+    transparent 100%);
+  -webkit-clip-path:inset(calc(100% - var(--vol) * 1%) 0 0 0);
+  clip-path:inset(calc(100% - var(--vol) * 1%) 0 0 0);
+  transition:background .35s ease;
+}
+.vol-edge-wrap{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.vol-edge{
+  position:absolute;left:0;right:0;height:3px;
+  bottom:calc(var(--vol) * 1%);
+  background:rgba(var(--vol-rgb),.95);
+  box-shadow:0 0 18px 3px rgba(var(--vol-rgb),.5);
+  opacity:0;transition:opacity .2s ease;
+}
+
+/* ==================== 头部 ==================== */
 .header{
   position:relative;z-index:1;
-  display:flex;justify-content:space-between;align-items:center;gap:20px;
-  margin-bottom:14px;padding-bottom:12px;
+  display:flex;justify-content:space-between;align-items:center;gap:22px;
+  margin-bottom:16px;padding-bottom:14px;
   border-bottom:1px solid var(--hairline);
   animation:rise .55s var(--ease) backwards;
 }
@@ -66,14 +87,14 @@ body::before{
   background:linear-gradient(90deg,var(--cinnabar),rgba(184,68,58,0));
 }
 
-.brand{display:flex;align-items:center;gap:14px;}
+.brand{display:flex;align-items:center;gap:16px;flex:none;}
 
 .seal{
-  flex:none;width:46px;height:46px;
+  flex:none;width:50px;height:50px;
   display:grid;place-items:center;
   writing-mode:vertical-rl;
   font-family:var(--serif);
-  font-size:14px;font-weight:700;letter-spacing:.05em;
+  font-size:15px;font-weight:700;letter-spacing:.05em;
   color:#fff6f0;
   background:linear-gradient(150deg,#c94f41,#a63a2f);
   border-radius:9px 8px 10px 8px / 8px 10px 8px 9px;
@@ -83,24 +104,123 @@ body::before{
 
 .title-block h1{
   font-family:var(--serif);
-  font-size:34px;font-weight:700;
+  font-size:40px;font-weight:700;
   letter-spacing:.05em;line-height:1.1;
 }
 .title-block .subtitle{
   font-family:var(--mono);
-  font-size:9px;letter-spacing:.32em;
+  font-size:10px;letter-spacing:.32em;
   color:var(--ink-3);text-transform:uppercase;
-  margin-top:3px;
+  margin-top:4px;
 }
 
+/* ==================== 中间：今日早操大卡片 ==================== */
+.header-center{
+  flex:1 1 auto;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:9px;min-width:0;
+  animation:rise .55s var(--ease) .08s backwards;
+}
+
+.exercise-board{
+  display:flex;align-items:center;gap:18px;
+  padding:14px 24px;
+  border-radius:18px;
+  border:2px solid rgba(27,32,39,.10);
+  background:linear-gradient(150deg,#fffefb,#f7f2e8);
+  box-shadow:var(--shadow-sm),var(--shadow-md);
+  transition:border-color .3s var(--ease),background .3s var(--ease);
+  max-width:100%;
+}
+.exercise-board.on{
+  border-color:rgba(184,68,58,.50);
+  background:linear-gradient(150deg,#fff4f0,#ffe1d8);
+  animation:boardPulse 2.6s ease-in-out infinite;
+}
+@keyframes boardPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(184,68,58,.30), var(--shadow-md);}
+  50%{box-shadow:0 0 0 14px rgba(184,68,58,0), var(--shadow-md);}
+}
+
+.eb-icon{font-size:38px;line-height:1;flex:none;}
+.exercise-board.on .eb-icon{animation:runBounce 1.3s ease-in-out infinite;}
+@keyframes runBounce{
+  0%,100%{transform:translateY(0) rotate(-7deg);}
+  50%{transform:translateY(-7px) rotate(7deg);}
+}
+
+.eb-texts{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.eb-top{display:flex;align-items:baseline;gap:11px;}
+.eb-label{
+  font-size:14px;font-weight:600;letter-spacing:.12em;
+  color:var(--ink-2);white-space:nowrap;
+}
+.eb-state{
+  font-family:var(--serif);
+  font-size:34px;font-weight:800;line-height:1;
+  color:var(--ink-3);
+  transition:color .3s var(--ease),transform .3s var(--ease);
+}
+.exercise-board.on .eb-state{color:var(--cinnabar);transform:scale(1.06);}
+
+.eb-hint{
+  font-family:var(--mono);
+  font-size:13px;color:var(--ink-3);
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+  transition:color .25s;
+}
+.eb-hint.warn{color:var(--cinnabar);font-weight:700;}
+
+.eb-btns{display:flex;flex-direction:column;gap:6px;flex:none;}
+.eb-btn{
+  font-family:inherit;font-size:12.5px;font-weight:600;
+  padding:6px 13px;border-radius:999px;
+  border:1px solid var(--hairline);
+  background:#fff;color:var(--ink-2);
+  cursor:pointer;white-space:nowrap;
+  transition:transform .2s var(--ease),border-color .2s;
+}
+.eb-btn:hover{transform:translateY(-1px);border-color:rgba(27,32,39,.18);}
+.eb-btn.primary{
+  background:linear-gradient(160deg,var(--cinnabar-lt),var(--cinnabar));
+  color:#fff;border-color:transparent;
+  box-shadow:0 5px 14px -7px rgba(184,68,58,.95);
+}
+.exercise-board.on .eb-btn.primary{
+  background:linear-gradient(160deg,#3aa07d,var(--jade));
+  box-shadow:0 5px 14px -7px rgba(46,139,107,.95);
+}
+
+/* ==================== 右侧时间 ==================== */
 .header-right{
   display:flex;flex-direction:column;
-  align-items:flex-end;gap:8px;text-align:right;
+  align-items:flex-end;gap:10px;text-align:right;
+  flex:none;
 }
+
+.clock{
+  font-family:var(--mono);
+  font-size:38px;font-weight:700;
+  letter-spacing:.03em;line-height:1;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.clock::after{
+  content:'';
+  display:inline-block;
+  width:8px;height:8px;border-radius:50%;
+  background:var(--cinnabar);
+  margin-left:10px;
+  vertical-align:middle;
+  animation:clockPulse 1s steps(2,end) infinite;
+}
+@keyframes clockPulse{50%{opacity:.15;}}
+
 .date-line{display:flex;align-items:center;gap:10px;}
 .date-main{
   font-family:var(--serif);
-  font-size:19px;font-weight:600;color:var(--ink-2);
+  font-size:18px;font-weight:600;color:var(--ink-2);
   font-variant-numeric:tabular-nums;
 }
 .date-week{
@@ -118,7 +238,7 @@ body::before{
 }
 .refresh-btn{
   background:rgba(255,255,255,.72);border-color:var(--hairline);
-  color:var(--ink-2);backdrop-filter:blur(6px);
+  color:var(--ink-2);
 }
 .refresh-btn:hover{background:#fff;border-color:rgba(27,32,39,.16);transform:translateY(-1px);}
 .refresh-btn:disabled{opacity:.55;cursor:wait;transform:none;}
@@ -133,67 +253,149 @@ body.editing .edit-btn{
   box-shadow:0 6px 16px -8px rgba(46,139,107,.95);
 }
 
-.clear-btn{
-  background:rgba(255,255,255,.72);border-color:rgba(184,68,58,.30);
-  color:var(--cinnabar);backdrop-filter:blur(6px);
-}
-.clear-btn:hover{background:rgba(184,68,58,.08);border-color:var(--cinnabar);transform:translateY(-1px);}
-.clear-btn:disabled{opacity:.55;cursor:wait;transform:none;}
-
 .refresh-status{font-size:13px;font-weight:500;min-height:18px;text-align:right;}
 
-/* ==================== 名言区（大幅压缩） ==================== */
-.quote-section{
-  position:relative;z-index:1;overflow:hidden;
-  margin-bottom:16px;
-  padding:18px 30px 16px 34px;
-  border-radius:14px;
-  border:1px solid var(--hairline);
-  background:linear-gradient(155deg,#fffefb 0%,#fdfaf3 100%);
-  box-shadow:var(--shadow-sm),var(--shadow-md);
-  animation:rise .6s var(--ease) .06s backwards;
+/* ==================== 跑操提醒：全屏画面切换 ==================== */
+.exercise-overlay{
+  position:fixed;inset:0;z-index:300;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px;
+  background:rgba(26,12,10,.78);
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+  opacity:0;visibility:hidden;
+  transition:opacity .4s var(--ease),visibility .4s;
 }
-.quote-section::before{
-  content:'';position:absolute;left:0;top:0;bottom:0;width:4px;
-  background:linear-gradient(180deg,var(--cinnabar),var(--cinnabar-lt) 55%,var(--gold));
+.exercise-overlay.show{opacity:1;visibility:visible;}
+
+.eo-card{
+  width:min(520px,100%);
+  padding:44px 36px 36px;
+  border-radius:26px;
+  text-align:center;
+  color:#fff7f2;
+  background:linear-gradient(150deg,#d3564a,#a63a2f 70%);
+  box-shadow:0 30px 80px -20px rgba(166,58,47,.95), inset 0 1px 0 rgba(255,255,255,.25);
+  transform:scale(.85) translateY(24px);
+  transition:transform .45s var(--ease);
+  animation:eoPulse 2s ease-in-out infinite;
 }
-.quote-section::after{
-  content:"\201C";position:absolute;right:24px;top:-26px;
-  font-family:Georgia,'Times New Roman',serif;
-  font-size:100px;line-height:1;
-  color:rgba(184,68,58,.07);pointer-events:none;
+.exercise-overlay.show .eo-card{transform:scale(1) translateY(0);}
+@keyframes eoPulse{
+  0%,100%{box-shadow:0 30px 80px -20px rgba(166,58,47,.95), inset 0 1px 0 rgba(255,255,255,.25);}
+  50%{box-shadow:0 30px 110px -8px rgba(220,60,40,1), inset 0 1px 0 rgba(255,255,255,.25);}
 }
-.quote-text{
-  position:relative;z-index:1;
+
+.eo-icon{font-size:66px;line-height:1;margin-bottom:16px;animation:runBounce 1.1s ease-in-out infinite;}
+.eo-title{
   font-family:var(--serif);
-  font-size:22px;font-weight:600;
-  line-height:1.5;letter-spacing:.01em;
-  color:#16191e;margin-bottom:6px;
+  font-size:34px;font-weight:800;letter-spacing:.14em;
+}
+.eo-time{
+  font-family:var(--mono);
+  font-size:58px;font-weight:800;line-height:1;
+  margin:12px 0 10px;letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;
+}
+.eo-text{font-size:16px;line-height:1.6;opacity:.95;}
+.eo-close{
+  margin-top:28px;
+  font-family:inherit;font-size:16px;font-weight:700;
+  padding:13px 36px;border-radius:999px;
+  border:none;background:#fff7f2;color:#a63a2f;
+  cursor:pointer;
+  box-shadow:0 8px 20px -8px rgba(0,0,0,.45);
+  transition:transform .2s var(--ease),box-shadow .2s;
+}
+.eo-close:hover{transform:translateY(-2px);box-shadow:0 12px 26px -8px rgba(0,0,0,.5);}
+.eo-close:active{transform:translateY(0);}
+
+/* ==================== 右侧竖排名言 ==================== */
+.quote-side{
+  position:fixed;
+  top:0;right:0;bottom:0;
+  width:250px;
+  z-index:2;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:26px;
+  padding:48px 26px;
+  border-left:1px solid var(--hairline);
+  background:linear-gradient(to left, rgba(255,254,251,.55), rgba(255,254,251,.15) 60%, transparent);
+  animation:rise .7s var(--ease) .1s backwards;
+}
+.quote-side::before{
+  content:'';
+  position:absolute;
+  left:16px;top:12%;bottom:12%;
+  width:1px;
+  background:linear-gradient(to bottom, transparent, rgba(184,68,58,.30), transparent);
+}
+
+.quote-vwrap{
+  writing-mode:vertical-rl;
+  text-orientation:mixed;
+  font-family:var(--serif);
+  font-size:22px;
+  font-weight:600;
+  line-height:1.55;
+  letter-spacing:.10em;
+  color:#16191e;
+  max-height:calc(100vh - 220px);
+  overflow:hidden;
+}
+.quote-vwrap::before{
+  content:'「';
+  color:var(--cinnabar);
+  opacity:.6;
+}
+.quote-vwrap::after{
+  content:'」';
+  color:var(--cinnabar);
+  opacity:.6;
+}
+
+.quote-meta{
+  text-align:center;
+  max-width:200px;
 }
 .quote-explanation{
-  position:relative;z-index:1;
-  font-size:15px;line-height:1.55;color:var(--ink-2);
+  font-size:13.5px;
+  line-height:1.65;
+  color:var(--ink-2);
+  letter-spacing:.02em;
 }
-.quote-source{font-size:12px;letter-spacing:.05em;color:var(--ink-3);margin-top:6px;text-align:right;}
-.fallback-note{font-size:12px;color:var(--ink-3);margin-top:4px;}
+.quote-source{
+  font-size:12px;
+  color:var(--ink-3);
+  letter-spacing:.06em;
+  margin-top:8px;
+}
+.fallback-note{
+  font-size:11px;
+  color:var(--ink-3);
+  margin-top:6px;
+}
 
-/* ==================== 任务卡片：2×2 ==================== */
+/* ==================== 任务卡片 ==================== */
 .tasks-section{
   position:relative;z-index:1;
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));   /* 固定两列 */
-  gap:18px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:20px;
   align-items:start;
 }
 
 .task-card{
   position:relative;overflow:hidden;
-  padding:22px 24px 20px;
+  padding:24px 26px 22px;
   border-radius:16px;
   border:1px solid var(--hairline);
   background:var(--card);
   box-shadow:var(--shadow-sm),var(--shadow-md);
-  transition:transform .3s var(--ease),box-shadow .3s var(--ease),opacity .2s;
+  transition:transform .3s var(--ease),box-shadow .3s var(--ease);
   animation:rise .55s var(--ease) backwards;
 }
 .task-card:hover{
@@ -209,14 +411,12 @@ body.editing .edit-btn{
 .task-card:nth-child(4n+2){--c1:#2f4a63;--c2:#6f9cbd;animation-delay:.16s;}
 .task-card:nth-child(4n+3){--c1:#2e8b6b;--c2:#7cc6a0;animation-delay:.22s;}
 .task-card:nth-child(4n+4){--c1:#b78a3f;--c2:#e2c07c;animation-delay:.28s;}
-.task-card:nth-child(5){animation-delay:.34s;}
-.task-card:nth-child(6){animation-delay:.40s;}
 
 .task-subject{
   font-family:var(--serif);
-  font-size:23px;font-weight:700;letter-spacing:.03em;
+  font-size:30px;font-weight:700;letter-spacing:.03em;
   color:var(--ink);
-  padding-bottom:9px;margin-bottom:10px;
+  padding-bottom:10px;margin-bottom:12px;
   border-bottom:1px dashed rgba(27,32,39,.13);
 }
 body.editing .task-subject{padding-right:38px;}
@@ -224,22 +424,22 @@ body.editing .task-subject{padding-right:38px;}
 .task-content{list-style:none;}
 .task-content li{
   position:relative;
-  padding-left:22px;padding-right:32px;
-  margin-bottom:6px;
-  font-size:20px;line-height:1.65;
-  color:#2b313a;
+  padding-left:26px;padding-right:34px;
+  margin-bottom:8px;
+  font-size:26px;line-height:1.6;
+  color:#22272f;
 }
 .task-content li::before{
   content:'';position:absolute;left:4px;top:.66em;
-  width:7px;height:7px;border-radius:2px;
+  width:9px;height:9px;border-radius:2px;
   background:var(--c1,#2f4a63);
   transform:rotate(45deg);opacity:.9;
 }
 
 /* ==================== 增删任务按钮 ==================== */
 .add-task{
-  display:none;margin-top:8px;
-  font-family:inherit;font-size:14px;font-weight:500;
+  display:none;margin-top:10px;
+  font-family:inherit;font-size:15px;font-weight:500;
   padding:6px 14px;border-radius:8px;
   border:1px dashed rgba(46,139,107,.55);
   background:rgba(46,139,107,.06);
@@ -252,9 +452,9 @@ body.editing .add-task{display:inline-block;}
 .del-task{
   display:none;
   position:absolute;right:0;top:50%;transform:translateY(-50%);
-  width:22px;height:22px;
+  width:24px;height:24px;
   align-items:center;justify-content:center;
-  font-size:15px;line-height:1;
+  font-size:16px;line-height:1;
   color:var(--cinnabar);
   background:rgba(184,68,58,.08);
   border:1px solid rgba(184,68,58,.22);
@@ -296,35 +496,22 @@ body.editing::after{
   pointer-events:none;z-index:95;
 }
 
-/* ==================== 音量条 ==================== */
-.volume-bar{
-  position:fixed;left:0;right:0;bottom:0;z-index:100;
-  display:flex;align-items:center;gap:18px;
-  padding:12px 40px;
-  background:rgba(255,253,248,.82);
-  backdrop-filter:blur(18px) saturate(150%);
-  -webkit-backdrop-filter:blur(18px) saturate(150%);
-  border-top:1px solid var(--hairline);
-  box-shadow:0 -14px 34px -22px rgba(27,32,39,.45);
+/* ==================== 右下角音量坞 ==================== */
+.vol-dock{
+  position:fixed;right:24px;bottom:24px;z-index:100;
+  display:flex;align-items:center;gap:10px;
 }
-.vol-label{font-size:16px;font-weight:600;letter-spacing:.03em;color:var(--ink-2);white-space:nowrap;}
-.vol-track{
-  flex:1;height:16px;border-radius:999px;
-  background:rgba(27,32,39,.06);
-  box-shadow:inset 0 1px 3px rgba(27,32,39,.14);
-  overflow:hidden;
-}
-.vol-fill{
-  height:100%;width:0%;border-radius:999px;
-  background-color:var(--vol-color,#2e8b6b);
-  background-image:repeating-linear-gradient(90deg,
-    rgba(255,255,255,.34) 0 2px, transparent 2px 14px);
-  transition:width .09s linear,background-color .25s;
-}
-.vol-value{
-  font-family:var(--mono);font-size:18px;font-weight:700;
-  color:var(--ink);min-width:64px;text-align:right;
+.vol-pill{
+  font-family:var(--mono);
+  font-size:14px;font-weight:700;
+  min-width:60px;text-align:center;
+  padding:7px 13px;border-radius:999px;
+  background:rgba(255,253,248,.92);
+  border:1px solid var(--hairline);
+  color:var(--ink-2);
+  box-shadow:var(--shadow-sm);
   font-variant-numeric:tabular-nums;
+  transition:color .25s;
 }
 .mic-btn{
   font-family:inherit;font-size:14px;font-weight:500;
@@ -332,42 +519,121 @@ body.editing::after{
   background:linear-gradient(160deg,#3a5b78,#2b4359);
   color:#fff;cursor:pointer;white-space:nowrap;
   box-shadow:0 6px 16px -8px rgba(43,67,89,.95);
-  transition:all .22s var(--ease);
+  transition:transform .22s var(--ease);
 }
 .mic-btn:hover{transform:translateY(-1px);}
-.demo-tip{font-size:12px;color:#c9821f;white-space:nowrap;font-weight:500;}
+.mic-btn:active{transform:translateY(0);}
+.demo-tip{
+  font-size:12px;color:#c9821f;white-space:nowrap;font-weight:500;
+  padding:6px 11px;border-radius:999px;
+  background:rgba(255,253,248,.92);
+  border:1px solid rgba(201,130,31,.28);
+}
 
 /* ==================== 响应式 ==================== */
+@media (max-width:1300px){
+  .exercise-board{padding:11px 18px;gap:13px;}
+  .eb-icon{font-size:30px;}
+  .eb-state{font-size:27px;}
+  .eb-label{font-size:12.5px;}
+  .eb-hint{font-size:11.5px;}
+}
+
+@media (max-width:1100px){
+  .clock{font-size:30px;}
+  .task-subject{font-size:27px;}
+  .task-content li{font-size:23px;}
+  .quote-side{width:220px;}
+  body{padding-right:236px;}
+  .eb-btns{display:none;}
+}
+
 @media (max-width:900px){
-  body{padding:16px 16px 140px;}
-  .header{flex-direction:column;align-items:stretch;gap:12px;padding-bottom:10px;}
-  .title-block h1{font-size:28px;}
-  .seal{width:42px;height:42px;font-size:13px;}
+  body{padding:16px 16px 88px;}
+  .header{flex-direction:column;align-items:stretch;gap:14px;padding-bottom:12px;}
+  .title-block h1{font-size:32px;}
+  .seal{width:44px;height:44px;font-size:13px;}
   .header-right{align-items:flex-start;text-align:left;}
   .header-btns{justify-content:flex-start;}
-  .date-main{font-size:17px;}
-  .quote-section{padding:14px 18px 12px 22px;}
-  .quote-text{font-size:18px;}
+  .clock{font-size:30px;}
+  .date-main{font-size:16px;}
+
+  .header-center{align-items:stretch;width:100%;}
+  .exercise-board{width:100%;justify-content:space-between;padding:12px 16px;gap:12px;}
+  .eb-btns{display:flex;flex-direction:row;}
+  .eb-icon{font-size:30px;}
+  .eb-state{font-size:28px;}
+  .eb-hint{font-size:12px;white-space:normal;}
+
+  .quote-side{
+    position:static;
+    width:auto;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:8px;
+    padding:16px 18px 14px 20px;
+    margin-bottom:16px;
+    border:1px solid var(--hairline);
+    border-left:4px solid var(--cinnabar);
+    border-radius:12px;
+    background:linear-gradient(155deg,#fffefb 0%,#fdfaf3 100%);
+    box-shadow:var(--shadow-sm),var(--shadow-md);
+  }
+  .quote-side::before{display:none;}
+  .quote-vwrap{
+    writing-mode:horizontal-tb;
+    font-size:20px;
+    line-height:1.5;
+    letter-spacing:.02em;
+    max-height:none;
+    overflow:visible;
+  }
+  .quote-meta{text-align:left;max-width:none;}
   .quote-explanation{font-size:14px;}
+  .quote-source{font-size:12px;margin-top:4px;text-align:right;}
+
   .tasks-section{grid-template-columns:1fr;gap:14px;}
-  .task-card{padding:18px 18px 16px;}
-  .task-subject{font-size:20px;}
-  .task-content li{font-size:18px;padding-left:20px;padding-right:28px;}
-  .volume-bar{padding:10px 14px;gap:10px;}
-  .vol-label{font-size:13px;}
-  .vol-value{font-size:14px;min-width:48px;}
-  .vol-track{height:14px;}
+  .task-card{padding:20px 20px 18px;}
+  .task-subject{font-size:25px;}
+  .task-content li{font-size:22px;padding-left:22px;padding-right:30px;}
+
+  .eo-card{padding:34px 24px 28px;border-radius:22px;}
+  .eo-icon{font-size:52px;}
+  .eo-title{font-size:27px;}
+  .eo-time{font-size:46px;}
+  .eo-text{font-size:14.5px;}
+  .eo-close{font-size:14.5px;padding:11px 28px;margin-top:22px;}
+
+  .vol-dock{right:14px;bottom:14px;gap:8px;}
+  .vol-pill{font-size:12px;min-width:48px;padding:6px 10px;}
   .mic-btn{font-size:12px;padding:7px 13px;}
+  .demo-tip{font-size:11px;padding:5px 9px;}
 }
 
 @media print{
-  .volume-bar,.header-btns,.refresh-status,.drag-handle,.add-task,.del-task{display:none!important;}
-  body{padding-bottom:24px;background:#fff;}
-  .task-card,.quote-section{break-inside:avoid;box-shadow:none;}
+  .vol-dock,.vol-mask,.vol-edge-wrap,.header-btns,.refresh-status,.drag-handle,.add-task,.del-task,
+  .clock::after,.exercise-overlay,.header-center{display:none!important;}
+  body{padding:24px;background:#fff;}
+  .quote-side{position:static;width:auto;}
+  .task-card,.quote-side{break-inside:avoid;box-shadow:none;}
 }
 </style>
 </head>
 <body>
+
+<div class="vol-mask" aria-hidden="true"></div>
+<div class="vol-edge-wrap" aria-hidden="true"><div class="vol-edge" id="volEdge"></div></div>
+
+<!-- 跑操提醒：全屏画面切换 -->
+<div class="exercise-overlay" id="exerciseOverlay" role="alertdialog" aria-live="assertive" aria-label="早操提醒">
+  <div class="eo-card">
+    <div class="eo-icon" aria-hidden="true">🏃</div>
+    <div class="eo-title">早操时间到</div>
+    <div class="eo-time">7:30</div>
+    <div class="eo-text">今天有早操，请立即到操场集合</div>
+    <button class="eo-close" id="exerciseOverlayClose" type="button">知道了，去跑操</button>
+  </div>
+</div>
 
 <header class="header">
   <div class="brand">
@@ -378,7 +644,24 @@ body.editing::after{
     </div>
   </div>
 
+  <div class="header-center">
+    <div class="exercise-board" id="exerciseBoard">
+      <span class="eb-icon" aria-hidden="true">🏃</span>
+      <div class="eb-texts">
+        <div class="eb-top">
+          <span class="eb-label">今日早操</span>
+          <span class="eb-state" id="exerciseState">否</span>
+        </div>
+        <div class="eb-hint" id="exerciseHint">今日不上早操</div>
+      </div>
+      <div class="eb-btns">
+        <button class="eb-btn primary" id="exerciseToggle" type="button">点此切换</button>
+      </div>
+    </div>
+  </div>
+
   <div class="header-right">
+    <div class="clock" id="clock">--:--:--</div>
     <div class="date-line">
       <span class="date-main" id="date-display"></span>
       <span class="date-week" id="date-week"></span>
@@ -386,24 +669,20 @@ body.editing::after{
     <div class="header-btns">
       <button class="btn refresh-btn" id="refreshBtn">🔄 刷新名言</button>
       <button class="btn edit-btn" id="editBtn">✏️ 编辑</button>
-      <button class="btn clear-btn" id="clearBtn">🗑️ 清除缓存</button>
     </div>
     <div class="refresh-status" id="refreshStatus"></div>
   </div>
 </header>
 
-<section class="quote-section">
-  <div class="quote-text editable" id="quote-text">加载中...</div>
-  <div class="quote-explanation editable" id="quote-explanation"></div>
-  <div class="quote-source" id="quote-source"></div>
-  <div class="fallback-note" id="fallback-note" style="display:none;">（网络未连接，显示本地备用名言）</div>
-</section>
+<aside class="quote-side" aria-label="每日名言">
+  <div class="quote-vwrap editable" id="quote-text">加载中...</div>
+  <div class="quote-meta">
+    <div class="quote-explanation editable" id="quote-explanation"></div>
+    <div class="quote-source" id="quote-source"></div>
+    <div class="fallback-note" id="fallback-note" style="display:none;">（网络未连接，显示本地备用名言）</div>
+  </div>
+</aside>
 
-<!-- ============================================================ -->
-<!-- 编辑状态下：每张卡片底部有「＋ 添加一条」，每条任务右侧有「×」删除 -->
-<!-- 想加科目：复制一整张 task-card 粘贴再改文字 -->
-<!-- 物理、数学默认注释掉，需要时删除下面「备用科目开始」和「备用科目结束」两行 -->
-<!-- ============================================================ -->
 <div class="tasks-section" id="tasksSection">
 
   <div class="task-card" style="--c1:#b8443a;--c2:#e08a6a">
@@ -446,102 +725,109 @@ body.editing::after{
     <button class="add-task" type="button">＋ 添加一条</button>
   </div>
 
-  <!-- ===== 备用科目开始（启用时删除本行与下方结束行） =====
-  <div class="task-card" style="--c1:#6b4f9e;--c2:#a48ad0">
-    <span class="drag-handle" draggable="true" title="拖动排序">⠿</span>
-    <div class="task-subject editable">⚛️ 物理</div>
-    <ul class="task-content">
-      <li><span class="editable">复习牛顿第二定律</span><button class="del-task" type="button" title="删除这条">×</button></li>
-      <li><span class="editable">整理受力分析笔记</span><button class="del-task" type="button" title="删除这条">×</button></li>
-    </ul>
-    <button class="add-task" type="button">＋ 添加一条</button>
-  </div>
-
-  <div class="task-card" style="--c1:#1f7a8c;--c2:#5fb3c4">
-    <span class="drag-handle" draggable="true" title="拖动排序">⠿</span>
-    <div class="task-subject editable">📐 数学</div>
-    <ul class="task-content">
-      <li><span class="editable">复习三角函数公式</span><button class="del-task" type="button" title="删除这条">×</button></li>
-      <li><span class="editable">完成错题本第 12-15 题</span><button class="del-task" type="button" title="删除这条">×</button></li>
-    </ul>
-    <button class="add-task" type="button">＋ 添加一条</button>
-  </div>
-  ===== 备用科目结束 ===== -->
-
 </div>
 
-<div class="volume-bar">
-  <span class="vol-label">🔊 教室音量</span>
-  <div class="vol-track"><div class="vol-fill" id="volFill"></div></div>
-  <span class="vol-value" id="volValue">--</span>
+<div class="vol-dock">
+  <span class="vol-pill" id="volValue">--</span>
   <span class="demo-tip" id="demoTip" style="display:none;">演示模式</span>
   <button class="mic-btn" id="micBtn">🎤 开启麦克风</button>
 </div>
 
 <script>
-/* ================= 全局状态 ================= */
-let editing = false;
-let currentDayKey = '';
-
-/* ================= 日期 ================= */
-function getDayKey(d) {
-  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
-}
-function updateDate() {
-  const now = new Date();
-  const w = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
-  document.getElementById('date-display').textContent =
-    `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
-  document.getElementById('date-week').textContent = w[now.getDay()];
-
-  const key = getDayKey(now);
-  if (key !== currentDayKey) {
-    currentDayKey = key;
-    if (!editing) loadQuoteForToday(false);
-  }
-}
-
-/* ================= 名言 ================= */
+/* ================= 常量 ================= */
 const API_URL = 'https://whyta.cn/api/tx/lzmy?key=7e379d7f3330';
+const STORAGE_TASKS = 'morning_tasks_html';
+const EX_KEY        = 'morning_exercise_on';
+const EX_ALERT_KEY  = 'morning_exercise_alert';
+const EX_H = 7, EX_M = 30;
 const fallbackQuotes = [
   { text: '生活的真谛从来都不在别处，就在日常一点一滴的奋斗里。', explanation: '把今天的活干漂亮，把今晚的觉睡踏实，这就是最顶级的活法。', source: '人民日报' },
   { text: '不要提前焦虑，也不要预知烦恼，生活就是见招拆招。', explanation: '不必为还未到来的风雨发愁，把心放宽，活在当下即是治愈。', source: '人民日报' },
   { text: '真正的强者，不是不流泪，而是含着眼泪继续奔跑。', explanation: '强大并非没有脆弱，而是在认清脆弱后依然选择前行。', source: '人民日报' }
 ];
 
-const quoteTextEl = document.getElementById('quote-text');
-const quoteExpEl = document.getElementById('quote-explanation');
-const quoteSourceEl = document.getElementById('quote-source');
-const fallbackNote = document.getElementById('fallback-note');
-const refreshBtn = document.getElementById('refreshBtn');
-const refreshStatus = document.getElementById('refreshStatus');
+/* ================= 元素引用 ================= */
+const $ = id => document.getElementById(id);
+const clockEl        = $('clock');
+const dateDisplayEl  = $('date-display');
+const dateWeekEl     = $('date-week');
+const quoteTextEl    = $('quote-text');
+const quoteExpEl     = $('quote-explanation');
+const quoteSourceEl  = $('quote-source');
+const fallbackNote   = $('fallback-note');
+const refreshBtn     = $('refreshBtn');
+const refreshStatus  = $('refreshStatus');
+const editBtn        = $('editBtn');
+const tasksSection   = $('tasksSection');
 
-function quoteStorageKey() {
-  return 'morning_quote_' + getDayKey(new Date());
+const exerciseBoard  = $('exerciseBoard');
+const exerciseToggle = $('exerciseToggle');
+const exerciseState  = $('exerciseState');
+const exerciseHint   = $('exerciseHint');
+const exerciseOverlay = $('exerciseOverlay');
+const exerciseOverlayClose = $('exerciseOverlayClose');
+
+const micBtn   = $('micBtn');
+const volValue = $('volValue');
+const volEdge  = $('volEdge');
+const demoTip  = $('demoTip');
+const rootStyle = document.documentElement.style;
+
+/* ================= 工具 ================= */
+const pad2 = n => String(n).padStart(2, '0');
+function getDayKey(d){ return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+function quoteStorageKey(){ return 'morning_quote_' + getDayKey(new Date()); }
+
+/* ================= 全局状态 ================= */
+let editing = false;
+let lastDayKey = '';
+let saveTimer = null;
+
+/* ================= 时钟 / 日期 / 早操倒计时（单一 tick） ================= */
+function updateClock(now){
+  clockEl.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
 }
-function renderQuote(text, explanation, source) {
-  quoteTextEl.textContent = text;
+function updateDate(now){
+  const w = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  dateDisplayEl.textContent = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
+  dateWeekEl.textContent = w[now.getDay()];
+}
+function tick(){
+  const now = new Date();
+  updateClock(now);
+  const key = getDayKey(now);
+  if (key !== lastDayKey){
+    lastDayKey = key;
+    updateDate(now);
+    if (!editing) loadQuoteForToday(false);
+  }
+  updateExerciseHint(now);
+}
+
+/* ================= 名言 ================= */
+function renderQuote(text, explanation, source){
+  quoteTextEl.textContent = text.replace(/^[「『"]|[」』"]$/g, '');
   quoteExpEl.textContent = explanation || '';
   quoteSourceEl.textContent = source ? '—— ' + source : '';
   fallbackNote.style.display = 'none';
 }
-function showFallback() {
+function showFallback(){
   const d = new Date();
   const seed = d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate();
   const q = fallbackQuotes[seed % fallbackQuotes.length];
-  renderQuote('「' + q.text + '」', q.explanation, q.source);
+  renderQuote(q.text, q.explanation, q.source);
   fallbackNote.style.display = 'block';
 }
-function loadQuoteForToday(force) {
-  return new Promise((resolve) => {
-    if (!force) {
+function loadQuoteForToday(force){
+  return new Promise(resolve => {
+    if (!force){
       const cached = localStorage.getItem(quoteStorageKey());
-      if (cached) {
+      if (cached){
         try {
           const q = JSON.parse(cached);
           renderQuote(q.text, q.explanation, q.source);
           resolve(true); return;
-        } catch (e) {}
+        } catch(e){}
       }
     }
     quoteTextEl.textContent = '加载中...';
@@ -556,8 +842,10 @@ function loadQuoteForToday(force) {
         const r = data.result;
         const text = r.saying, explanation = r.transl, source = r.source || '';
         if (!text) throw new Error('金句为空');
-        renderQuote('「' + text + '」', explanation, source);
-        localStorage.setItem(quoteStorageKey(), JSON.stringify({ text: '「' + text + '」', explanation, source }));
+        renderQuote(text, explanation, source);
+        localStorage.setItem(quoteStorageKey(), JSON.stringify({
+          text: text.replace(/^[「『"]|[」』"]$/g, ''), explanation, source
+        }));
         resolve(true);
       })
       .catch(err => {
@@ -567,12 +855,11 @@ function loadQuoteForToday(force) {
   });
 }
 
-/* ================= 状态提示 ================= */
-function setRefreshStatus(text, color) {
+function setRefreshStatus(text, color){
   refreshStatus.textContent = text;
   refreshStatus.style.color = color || '#666';
-  clearTimeout(refreshStatus._t);
-  if (text) refreshStatus._t = setTimeout(() => { refreshStatus.textContent = ''; }, 5000);
+  clearTimeout(setRefreshStatus._t);
+  if (text) setRefreshStatus._t = setTimeout(() => { refreshStatus.textContent = ''; }, 5000);
 }
 
 refreshBtn.addEventListener('click', async () => {
@@ -583,53 +870,32 @@ refreshBtn.addEventListener('click', async () => {
   const ok = await loadQuoteForToday(true);
   refreshBtn.disabled = false;
   refreshBtn.textContent = '🔄 刷新名言';
-  if (ok) setRefreshStatus('✓ API 已生效，内容已更新', '#2e8b6b');
-  else setRefreshStatus('✗ API 请求失败，已使用备用名言', '#b8443a');
-});
-
-/* ================= 清除缓存 ================= */
-const clearBtn = document.getElementById('clearBtn');
-clearBtn.addEventListener('click', () => {
-  const ok = confirm(
-    '确定要清除所有本地缓存吗？\n\n' +
-    '· 自定义的任务内容和学科顺序将恢复为默认\n' +
-    '· 已保存的名言会被清除\n\n' +
-    '此操作不可撤销，点击「确定」继续。'
+  setRefreshStatus(
+    ok ? '✓ API 已生效，内容已更新' : '✗ API 请求失败，已使用备用名言',
+    ok ? '#2e8b6b' : '#b8443a'
   );
-  if (!ok) return;
-  Object.keys(localStorage).forEach(k => {
-    if (k.startsWith('morning_')) localStorage.removeItem(k);
-  });
-  clearBtn.disabled = true;
-  clearBtn.textContent = '⏳ 正在重置...';
-  setRefreshStatus('✓ 缓存已清除，即将恢复默认内容', '#2e8b6b');
-  setTimeout(() => location.reload(), 700);
 });
 
-/* ================= 编辑模式 + 自动保存 ================= */
-const STORAGE_TASKS = 'morning_tasks_html';
-const tasksSection = document.getElementById('tasksSection');
-const editBtn = document.getElementById('editBtn');
-let saveTimer = null;
-
+/* ================= 编辑模式 + 按需保存 ================= */
 const savedTasks = localStorage.getItem(STORAGE_TASKS);
 if (savedTasks) tasksSection.innerHTML = savedTasks;
 
-function applyEditMode() {
+function applyEditMode(){
   document.querySelectorAll('.editable').forEach(el => {
     el.contentEditable = editing ? 'true' : 'false';
   });
 }
-
-function saveAll() {
-  localStorage.setItem(STORAGE_TASKS, tasksSection.innerHTML);
+function saveTasks(){ try { localStorage.setItem(STORAGE_TASKS, tasksSection.innerHTML); } catch(e){} }
+function saveQuote(){
   const qt = quoteTextEl.textContent.trim();
-  const qe = quoteExpEl.textContent.trim();
-  const qs = quoteSourceEl.textContent.replace(/^——\s*/, '').trim();
-  if (qt) {
-    localStorage.setItem(quoteStorageKey(), JSON.stringify({ text: qt, explanation: qe, source: qs }));
-  }
+  if (!qt) return;
+  localStorage.setItem(quoteStorageKey(), JSON.stringify({
+    text: qt,
+    explanation: quoteExpEl.textContent.trim(),
+    source: quoteSourceEl.textContent.replace(/^——\s*/, '').trim()
+  }));
 }
+function saveAll(){ saveTasks(); saveQuote(); }
 
 editBtn.addEventListener('click', () => {
   editing = !editing;
@@ -640,28 +906,30 @@ editBtn.addEventListener('click', () => {
 });
 
 document.addEventListener('input', e => {
-  if (e.target.closest && e.target.closest('.editable')) {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(saveAll, 500);
-  }
+  const el = e.target.closest && e.target.closest('.editable');
+  if (!el) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if (tasksSection.contains(el)) saveTasks();
+    else saveQuote();
+  }, 500);
 });
 
 document.addEventListener('paste', e => {
   const el = e.target.closest && e.target.closest('.editable');
-  if (el && editing) {
+  if (el && editing){
     e.preventDefault();
     const text = (e.clipboardData || window.clipboardData).getData('text/plain');
     document.execCommand('insertText', false, text);
   }
 });
 
-/* ================= 任务项 增 / 删 ================= */
+/* ================= 任务增删 ================= */
 tasksSection.addEventListener('click', e => {
   if (!editing) return;
 
-  // 添加一条
   const addBtn = e.target.closest('.add-task');
-  if (addBtn) {
+  if (addBtn){
     const card = addBtn.closest('.task-card');
     const ul = card.querySelector('.task-content');
     const li = document.createElement('li');
@@ -687,15 +955,14 @@ tasksSection.addEventListener('click', e => {
     sel.removeAllRanges();
     sel.addRange(range);
 
-    saveAll();
+    saveTasks();
     return;
   }
 
-  // 删除一条
   const delBtn = e.target.closest('.del-task');
-  if (delBtn) {
+  if (delBtn){
     const li = delBtn.closest('li');
-    if (li) { li.remove(); saveAll(); }
+    if (li){ li.remove(); saveTasks(); }
   }
 });
 
@@ -703,14 +970,14 @@ tasksSection.addEventListener('click', e => {
 let dragEl = null;
 
 tasksSection.addEventListener('dragstart', e => {
-  if (!editing) { e.preventDefault(); return; }
+  if (!editing){ e.preventDefault(); return; }
   const handle = e.target.closest('.drag-handle');
-  if (!handle) { e.preventDefault(); return; }
+  if (!handle){ e.preventDefault(); return; }
   dragEl = handle.closest('.task-card');
   if (!dragEl) return;
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', dragEl.querySelector('.task-subject')?.textContent || '');
-  try { e.dataTransfer.setDragImage(dragEl, 30, 30); } catch (err) {}
+  try { e.dataTransfer.setDragImage(dragEl, 30, 30); } catch(err){}
   requestAnimationFrame(() => dragEl && dragEl.classList.add('dragging'));
 });
 
@@ -722,10 +989,10 @@ tasksSection.addEventListener('dragover', e => {
   if (!target || target === dragEl) return;
   const rect = target.getBoundingClientRect();
   const insertAfter = e.clientX > rect.left + rect.width / 2;
-  if (insertAfter) {
+  if (insertAfter){
     if (dragEl.nextElementSibling !== target) tasksSection.insertBefore(dragEl, target.nextElementSibling);
-  } else {
-    if (dragEl !== target) tasksSection.insertBefore(dragEl, target);
+  } else if (dragEl !== target){
+    tasksSection.insertBefore(dragEl, target);
   }
 });
 
@@ -734,51 +1001,151 @@ tasksSection.addEventListener('dragend', () => {
   if (!dragEl) return;
   dragEl.classList.remove('dragging');
   dragEl = null;
-  saveAll();
+  saveTasks();
 });
 
-/* ================= 初始化 ================= */
-applyEditMode();
-updateDate();
-setInterval(updateDate, 30 * 1000);
+/* ================= 早操状态 & 7:30 全屏提醒 ================= */
+let exerciseOn   = localStorage.getItem(EX_KEY) === 'yes';
+let lastAlertKey = localStorage.getItem(EX_ALERT_KEY) || '';
+let lastWarnState = null;
 
-/* ================= 音量检测 ================= */
-const micBtn = document.getElementById('micBtn');
-const volFill = document.getElementById('volFill');
-const volValue = document.getElementById('volValue');
-const demoTip = document.getElementById('demoTip');
-
-let audioCtx = null, analyser = null, dataArray = null, micStream = null;
-let rafId = null, demoMode = false, demoPhase = 0, smoothVol = 0;
-
-function updateVolume(v) {
-  smoothVol = smoothVol * 0.7 + v * 0.3;
-  const display = Math.round(smoothVol);
-  volFill.style.width = Math.min(100, display) + '%';
-  volValue.textContent = display + '%';
-  volFill.style.setProperty('--vol-color',
-    display < 40 ? '#2e8b6b' : display < 70 ? '#d99a3c' : '#c04a3d');
+function renderExerciseState(){
+  exerciseState.textContent = exerciseOn ? '是' : '否';
+  exerciseBoard.classList.toggle('on', exerciseOn);
+  exerciseToggle.textContent = exerciseOn ? '点此改为「否」' : '点此改为「是」';
+  exerciseToggle.setAttribute('aria-pressed', exerciseOn ? 'true' : 'false');
 }
 
-function loop() {
-  if (demoMode) {
+function setHintWarn(warn){
+  if (warn === lastWarnState) return;
+  lastWarnState = warn;
+  exerciseHint.classList.toggle('warn', warn);
+}
+
+function updateExerciseHint(now){
+  now = now || new Date();
+  if (!exerciseOn){
+    if (exerciseHint.textContent !== '今日不上早操') exerciseHint.textContent = '今日不上早操';
+    setHintWarn(false);
+  } else {
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), EX_H, EX_M, 0, 0);
+    const diff = target - now;
+    const hm = EX_H + ':' + pad2(EX_M);
+    let text, warn;
+
+    if (diff > 0){
+      const total = Math.floor(diff / 1000);
+      const hh = Math.floor(total / 3600);
+      const mm = Math.floor((total % 3600) / 60);
+      const ss = total % 60;
+      text = hh > 0
+        ? `距 ${hm} 跑操还有 ${hh} 小时 ${mm} 分`
+        : `距 ${hm} 跑操还有 ${mm} 分 ${pad2(ss)} 秒`;
+      warn = diff <= 10 * 60 * 1000;
+    } else {
+      text = `跑操时间 ${hm} 已到`;
+      warn = true;
+    }
+    if (exerciseHint.textContent !== text) exerciseHint.textContent = text;
+    setHintWarn(warn);
+  }
+  checkExerciseReminder(now);
+}
+
+function checkExerciseReminder(now){
+  if (!exerciseOn) return;
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const target = EX_H * 60 + EX_M;
+  if (mins < target || mins > target + 1) return;
+
+  const key = getDayKey(now) + '-' + EX_H + ':' + EX_M;
+  if (lastAlertKey === key) return;
+  lastAlertKey = key;
+  localStorage.setItem(EX_ALERT_KEY, key);
+  showExerciseOverlay();
+  if (navigator.vibrate){
+    try { navigator.vibrate([300,120,300,120,600]); } catch(e){}
+  }
+}
+
+function showExerciseOverlay(){
+  exerciseOverlay.classList.add('show');
+}
+function hideExerciseOverlay(){
+  exerciseOverlay.classList.remove('show');
+}
+
+exerciseOverlayClose.addEventListener('click', hideExerciseOverlay);
+exerciseOverlay.addEventListener('click', e => {
+  if (e.target === exerciseOverlay) hideExerciseOverlay();
+});
+
+exerciseToggle.addEventListener('click', () => {
+  exerciseOn = !exerciseOn;
+  localStorage.setItem(EX_KEY, exerciseOn ? 'yes' : 'no');
+  renderExerciseState();
+  updateExerciseHint();
+  if (!exerciseOn) hideExerciseOverlay();
+});
+
+/* ================= 音量检测 ================= */
+let audioCtx = null, analyser = null, dataArray = null, micStream = null;
+let rafId = null, demoMode = false, demoPhase = 0, smoothVol = 0;
+let lastDisplay = -1, lastRgb = '', lastEdgeOn = false;
+
+function setVolume(display){
+  display = Math.max(0, Math.min(100, Math.round(display)));
+  rootStyle.setProperty('--vol', display);
+
+  const rgb = display < 40 ? '46,139,107'
+            : display < 70 ? '217,154,60'
+            :                '192,74,61';
+  if (rgb !== lastRgb){
+    lastRgb = rgb;
+    rootStyle.setProperty('--vol-rgb', rgb);
+    volValue.style.color = 'rgb(' + rgb + ')';
+  }
+  if (display !== lastDisplay){
+    lastDisplay = display;
+    volValue.textContent = display + '%';
+  }
+  const edgeOn = display > 0;
+  if (edgeOn !== lastEdgeOn){
+    lastEdgeOn = edgeOn;
+    volEdge.style.opacity = edgeOn ? '1' : '0';
+  }
+}
+
+function loop(){
+  if (demoMode){
     demoPhase += 0.06;
     const v = 35 + Math.sin(demoPhase) * 22 + Math.random() * 12;
-    updateVolume(Math.max(0, v));
-  } else if (analyser) {
+    smoothVol = smoothVol * 0.7 + Math.max(0, v) * 0.3;
+    setVolume(smoothVol);
+  } else if (analyser){
     analyser.getByteTimeDomainData(dataArray);
     let sum = 0;
-    for (let i = 0; i < dataArray.length; i++) {
+    for (let i = 0; i < dataArray.length; i++){
       const x = (dataArray[i] - 128) / 128;
       sum += x * x;
     }
     const rms = Math.sqrt(sum / dataArray.length);
-    updateVolume(Math.min(100, rms * 260));
+    smoothVol = smoothVol * 0.7 + Math.min(100, rms * 260) * 0.3;
+    setVolume(smoothVol);
   }
   rafId = requestAnimationFrame(loop);
 }
 
-async function startMic() {
+function startVolumeLoop(){
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
+}
+function stopVolumeLoop(){
+  cancelAnimationFrame(rafId);
+  rafId = null;
+}
+
+async function startMic(){
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -790,26 +1157,28 @@ async function startMic() {
     demoMode = false;
     demoTip.style.display = 'none';
     micBtn.textContent = '🔇 关闭麦克风';
-    cancelAnimationFrame(rafId);
-    loop();
-  } catch (err) {
+    startVolumeLoop();
+  } catch(err){
     console.warn('麦克风不可用，进入演示模式：', err);
     demoMode = true;
     demoTip.style.display = 'inline';
     micBtn.textContent = '🔄 重试麦克风';
-    cancelAnimationFrame(rafId);
-    loop();
+    startVolumeLoop();
   }
 }
 
-function stopMic() {
-  cancelAnimationFrame(rafId);
-  rafId = null;
-  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
-  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+function stopMic(){
+  stopVolumeLoop();
+  if (micStream){ micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (audioCtx){ audioCtx.close(); audioCtx = null; }
   analyser = null; demoMode = false; smoothVol = 0;
-  volFill.style.width = '0%';
+  lastDisplay = -1; lastRgb = ''; lastEdgeOn = false;
+
+  rootStyle.setProperty('--vol', 0);
+  rootStyle.setProperty('--vol-rgb', '46,139,107');
+  volEdge.style.opacity = '0';
   volValue.textContent = '--';
+  volValue.style.color = '';
   demoTip.style.display = 'none';
   micBtn.textContent = '🎤 开启麦克风';
 }
@@ -818,6 +1187,21 @@ micBtn.addEventListener('click', () => {
   if (micStream || demoMode) stopMic();
   else startMic();
 });
+
+/* 页面隐藏时暂停音量动画，降低后台占用 */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){
+    stopVolumeLoop();
+  } else if ((micStream || demoMode) && !rafId){
+    startVolumeLoop();
+  }
+});
+
+/* ================= 初始化 ================= */
+applyEditMode();
+renderExerciseState();
+tick();
+setInterval(tick, 1000);
 </script>
 
 </body>
