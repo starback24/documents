@@ -298,6 +298,19 @@ body.editing .edit-btn{
   font-variant-numeric:tabular-nums;
 }
 .eo-text{font-size:16px;line-height:1.6;opacity:.95;}
+
+.eo-sfx-hint{
+  margin-top:16px;
+  font-size:13px;line-height:1.5;
+  padding:9px 16px;border-radius:999px;
+  display:inline-block;
+  background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.35);
+  cursor:pointer;
+  animation:hintBlink 1.6s ease-in-out infinite;
+}
+@keyframes hintBlink{50%{opacity:.55;}}
+
 .eo-close{
   margin-top:28px;
   font-family:inherit;font-size:16px;font-weight:700;
@@ -530,6 +543,20 @@ body.editing::after{
   border:1px solid rgba(201,130,31,.28);
 }
 
+/* ==================== 提醒铃声按钮 ==================== */
+.sfx-btn{
+  font-family:inherit;font-size:13px;font-weight:600;
+  padding:8px 14px;border-radius:999px;
+  border:1px solid var(--hairline);
+  background:rgba(255,253,248,.92);
+  color:var(--ink-2);cursor:pointer;white-space:nowrap;
+  box-shadow:var(--shadow-sm);
+  transition:transform .2s var(--ease),border-color .2s,color .2s,background .2s;
+}
+.sfx-btn:hover{transform:translateY(-1px);border-color:rgba(27,32,39,.18);}
+.sfx-btn:active{transform:translateY(0);}
+.sfx-btn.off{color:var(--ink-3);background:rgba(255,253,248,.55);border-style:dashed;}
+
 /* ==================== 响应式 ==================== */
 @media (max-width:1300px){
   .exercise-board{padding:11px 18px;gap:13px;}
@@ -604,15 +631,16 @@ body.editing::after{
   .eo-text{font-size:14.5px;}
   .eo-close{font-size:14.5px;padding:11px 28px;margin-top:22px;}
 
-  .vol-dock{right:14px;bottom:14px;gap:8px;}
+  .vol-dock{right:14px;bottom:14px;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 28px);}
   .vol-pill{font-size:12px;min-width:48px;padding:6px 10px;}
   .mic-btn{font-size:12px;padding:7px 13px;}
   .demo-tip{font-size:11px;padding:5px 9px;}
+  .sfx-btn{font-size:11.5px;padding:6px 10px;}
 }
 
 @media print{
   .vol-dock,.vol-mask,.vol-edge-wrap,.header-btns,.refresh-status,.drag-handle,.add-task,.del-task,
-  .clock::after,.exercise-overlay,.header-center{display:none!important;}
+  .clock::after,.exercise-overlay,.header-center,.sfx-btn{display:none!important;}
   body{padding:24px;background:#fff;}
   .quote-side{position:static;width:auto;}
   .task-card,.quote-side{break-inside:avoid;box-shadow:none;}
@@ -629,8 +657,9 @@ body.editing::after{
   <div class="eo-card">
     <div class="eo-icon" aria-hidden="true">🏃</div>
     <div class="eo-title">早操时间到</div>
-    <div class="eo-time">7:30</div>
+    <div class="eo-time">7:29</div>
     <div class="eo-text">今天有早操，请立即到操场集合</div>
+    <div class="eo-sfx-hint" id="eoSfxHint" style="display:none;">🔇 浏览器拦截了提示音，点这里开启</div>
     <button class="eo-close" id="exerciseOverlayClose" type="button">知道了，去跑操</button>
   </div>
 </div>
@@ -730,6 +759,7 @@ body.editing::after{
 <div class="vol-dock">
   <span class="vol-pill" id="volValue">--</span>
   <span class="demo-tip" id="demoTip" style="display:none;">演示模式</span>
+  <button class="sfx-btn" id="sfxBtn" type="button">🔔 双音门铃</button>
   <button class="mic-btn" id="micBtn">🎤 开启麦克风</button>
 </div>
 
@@ -739,7 +769,7 @@ const API_URL = 'https://whyta.cn/api/tx/lzmy?key=7e379d7f3330';
 const STORAGE_TASKS = 'morning_tasks_html';
 const EX_KEY        = 'morning_exercise_on';
 const EX_ALERT_KEY  = 'morning_exercise_alert';
-const EX_H = 7, EX_M = 30;
+const EX_H = 7, EX_M = 29;
 const fallbackQuotes = [
   { text: '生活的真谛从来都不在别处，就在日常一点一滴的奋斗里。', explanation: '把今天的活干漂亮，把今晚的觉睡踏实，这就是最顶级的活法。', source: '人民日报' },
   { text: '不要提前焦虑，也不要预知烦恼，生活就是见招拆招。', explanation: '不必为还未到来的风雨发愁，把心放宽，活在当下即是治愈。', source: '人民日报' },
@@ -772,6 +802,9 @@ const volValue = $('volValue');
 const volEdge  = $('volEdge');
 const demoTip  = $('demoTip');
 const rootStyle = document.documentElement.style;
+
+const sfxBtn    = $('sfxBtn');
+const eoSfxHint = $('eoSfxHint');
 
 /* ================= 工具 ================= */
 const pad2 = n => String(n).padStart(2, '0');
@@ -1004,7 +1037,7 @@ tasksSection.addEventListener('dragend', () => {
   saveTasks();
 });
 
-/* ================= 早操状态 & 7:30 全屏提醒 ================= */
+/* ================= 早操状态 & 7:29 全屏提醒 ================= */
 let exerciseOn   = localStorage.getItem(EX_KEY) === 'yes';
 let lastAlertKey = localStorage.getItem(EX_ALERT_KEY) || '';
 let lastWarnState = null;
@@ -1070,9 +1103,12 @@ function checkExerciseReminder(now){
 
 function showExerciseOverlay(){
   exerciseOverlay.classList.add('show');
+  if (eoSfxHint) eoSfxHint.style.display = 'none';
+  playAlertSound(false);
 }
 function hideExerciseOverlay(){
   exerciseOverlay.classList.remove('show');
+  stopAlertSound();
 }
 
 exerciseOverlayClose.addEventListener('click', hideExerciseOverlay);
@@ -1086,6 +1122,207 @@ exerciseToggle.addEventListener('click', () => {
   renderExerciseState();
   updateExerciseHint();
   if (!exerciseOn) hideExerciseOverlay();
+});
+
+/* ================= 提醒铃声：三种正常铃声 + 静音 ================= */
+const SFX_KEY   = 'morning_sfx_state';
+const SFX_ORDER = ['chime', 'beep', 'bell', 'off'];
+const SFX_LABEL = {
+  chime: '🔔 双音门铃',
+  beep:  '📢 三声提示',
+  bell:  '🛎️ 柔和钟声',
+  off:   '🔇 铃声已关'
+};
+let sfxState = localStorage.getItem(SFX_KEY);
+if (!SFX_ORDER.includes(sfxState)) sfxState = 'chime';
+
+let sfxCtx = null, sfxMaster = null, sfxIR = null;
+
+function getSfxCtx(){
+  if (!sfxCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { sfxCtx = new AC(); } catch(e){ return null; }
+    sfxMaster = sfxCtx.createGain();
+    sfxMaster.gain.value = 1;
+    sfxMaster.connect(sfxCtx.destination);
+  }
+  if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(()=>{});
+  return sfxCtx;
+}
+
+/* 简单混响：给铃声一点点空间感，不喧宾夺主 */
+function makeIR(ctx, seconds){
+  const rate = ctx.sampleRate;
+  const len = Math.floor(rate * seconds);
+  const buf = ctx.createBuffer(2, len, rate);
+  for (let ch = 0; ch < 2; ch++){
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++){
+      const t = i / len;
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.0);
+    }
+  }
+  return buf;
+}
+function getIR(ctx){
+  if (!sfxIR) sfxIR = makeIR(ctx, 0.9);
+  return sfxIR;
+}
+
+/* 单个音：正弦 + 轻微二次泛音，快起慢落 */
+function tone(ctx, dest, freq, t, dur, vol, type){
+  const osc = ctx.createOscillator();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(dest);
+  osc.start(t); osc.stop(t + dur + 0.05);
+
+  // 二次泛音让音色不干
+  const osc2 = ctx.createOscillator();
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(freq * 2, t);
+  const g2 = ctx.createGain();
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.exponentialRampToValueAtTime(vol * 0.18, t + 0.012);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.6);
+  osc2.connect(g2); g2.connect(dest);
+  osc2.start(t); osc2.stop(t + dur);
+}
+
+/* —— 1. 双音门铃：E5 → C5 —— */
+function playChime(t0, vol){
+  const ctx = sfxCtx, out = sfxMaster;
+  const conv = ctx.createConvolver(); conv.buffer = getIR(ctx);
+  const wet = ctx.createGain(); wet.gain.value = 0.22;
+  const dry = ctx.createGain(); dry.gain.value = 0.9;
+  conv.connect(wet); wet.connect(out);
+  dry.connect(out);
+
+  tone(ctx, dry, 659.25, t0,        0.75, vol * 0.55);  // E5
+  tone(ctx, conv, 659.25, t0,       0.75, vol * 0.55);
+  tone(ctx, dry, 523.25, t0 + 0.55, 1.10, vol * 0.55);  // C5
+  tone(ctx, conv, 523.25, t0 + 0.55, 1.10, vol * 0.55);
+}
+
+/* —— 2. 三声提示：880Hz 短音三连 —— */
+function playBeep(t0, vol, count){
+  const ctx = sfxCtx, out = sfxMaster;
+  const n = count || 3;
+  for (let i = 0; i < n; i++){
+    const t = t0 + i * 0.28;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(880, t);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol * 0.42, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    osc.connect(g); g.connect(out);
+    osc.start(t); osc.stop(t + 0.20);
+  }
+}
+
+/* —— 3. 柔和钟声：A4 基频 + 非谐波泛音，长衰减 —— */
+function playBell(t0, vol, short){
+  const ctx = sfxCtx, out = sfxMaster;
+  const conv = ctx.createConvolver(); conv.buffer = getIR(ctx);
+  const wet = ctx.createGain(); wet.gain.value = 0.35;
+  const dry = ctx.createGain(); dry.gain.value = 0.85;
+  conv.connect(wet); wet.connect(out);
+  dry.connect(out);
+
+  const f0 = 440;
+  const partials = [
+    [1.00, 0.50, 2.4],
+    [2.00, 0.22, 1.6],
+    [2.76, 0.14, 1.2],
+    [5.40, 0.07, 0.8]
+  ];
+  for (const [r, g, d] of partials){
+    const dur = d * (short ? 0.55 : 1);
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f0 * r, t0);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t0);
+    og.gain.exponentialRampToValueAtTime(vol * g, t0 + 0.015);
+    og.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(og); og.connect(dry); og.connect(conv);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+}
+
+/* —— 统一播放入口 —— */
+function playAlertSound(preview){
+  if (sfxState === 'off') return;
+  const ctx = getSfxCtx();
+  if (!ctx) return;
+
+  if (ctx.state !== 'running'){
+    if (eoSfxHint) eoSfxHint.style.display = 'inline-block';
+    ctx.resume().catch(()=>{});
+  }
+  const t = ctx.currentTime + 0.06;
+  sfxMaster.gain.cancelScheduledValues(t);
+  sfxMaster.gain.setValueAtTime(1, t);
+
+  if (sfxState === 'chime'){
+    if (preview){
+      playChime(t, 0.8);
+    } else {
+      playChime(t,         0.9);
+      playChime(t + 1.45,  0.75);
+    }
+  } else if (sfxState === 'beep'){
+    playBeep(t, 0.9, preview ? 1 : 3);
+  } else if (sfxState === 'bell'){
+    playBell(t, 0.9, preview);
+  }
+}
+
+function stopAlertSound(){
+  if (!sfxCtx || !sfxMaster) return;
+  const now = sfxCtx.currentTime;
+  sfxMaster.gain.cancelScheduledValues(now);
+  sfxMaster.gain.setValueAtTime(sfxMaster.gain.value, now);
+  sfxMaster.gain.linearRampToValueAtTime(0.0001, now + 0.2);
+}
+
+function renderSfxBtn(){
+  if (!sfxBtn) return;
+  sfxBtn.textContent = SFX_LABEL[sfxState];
+  sfxBtn.classList.toggle('off', sfxState === 'off');
+  sfxBtn.title = '点击切换铃声：双音门铃 → 三声提示 → 柔和钟声 → 静音';
+}
+
+if (sfxBtn){
+  sfxBtn.addEventListener('click', () => {
+    const i = SFX_ORDER.indexOf(sfxState);
+    sfxState = SFX_ORDER[(i + 1) % SFX_ORDER.length];
+    localStorage.setItem(SFX_KEY, sfxState);
+    renderSfxBtn();
+    stopAlertSound();
+    if (sfxState !== 'off') setTimeout(() => playAlertSound(true), 60);
+  });
+}
+
+/* —— 首次交互解锁音频 —— */
+document.addEventListener('pointerdown', () => {
+  getSfxCtx();
+}, { once: true });
+
+/* —— 被拦截时，点卡片补播 —— */
+document.querySelector('.eo-card').addEventListener('click', e => {
+  if (e.target.closest('.eo-close')) return;
+  if (eoSfxHint && eoSfxHint.style.display !== 'none'){
+    eoSfxHint.style.display = 'none';
+    playAlertSound(false);
+  }
 });
 
 /* ================= 音量检测 ================= */
@@ -1200,6 +1437,7 @@ document.addEventListener('visibilitychange', () => {
 /* ================= 初始化 ================= */
 applyEditMode();
 renderExerciseState();
+renderSfxBtn();
 tick();
 setInterval(tick, 1000);
 </script>
